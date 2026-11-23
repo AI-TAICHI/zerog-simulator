@@ -133,18 +133,11 @@
   壁・床・座席・窓の見た目には<b>実物の写真から切り出した素材</b>を使っています。
   <b>加速度・無重力・振動・騒音は再現しません。</b>座席の高さだけ、まだ推定です。</p>
   <button class="action" id="configToggle">🪑 構成：標準（後部座席2脚）→ 座席4脚に切り替え</button>
-  <button class="action" id="askOpen">💬 AIへの依頼<span id="askCount"></span></button>
+  <span id="devSlot"></span>
   <button class="mini" id="panelHide" title="操作パネルをぜんぶ隠す（キーボードの H でも）">パネルを隠す</button>
 </div>
 
-<div id="ask" class="panel" hidden>
-  <div class="askTop"><b>AIへの依頼</b><button class="action ghost" id="askClose">閉じる</button></div>
-  <p class="hint" style="margin:0">直してほしいこと・足してほしい機能を書いてください。<b>Claude Code のチャットと同じ一覧</b>です（チャットで頼んだことも、ここに出ます）。
-  このMacで Claude Code が見張っている間はすぐチャットに届きます。見張っていないときは、次に Claude がこのアプリの作業をする前に読みます。</p>
-  <textarea id="askText" rows="4" placeholder="例：移動をもっと速く／窓の外を雲にしてほしい"></textarea>
-  <div class="askRow"><span id="askMsg" class="hint" style="margin:0"></span><button class="action" id="askSend">送る（⌘Enter）</button></div>
-  <div id="askList"></div>
-</div>
+<div id="devPanelSlot"></div>
 
 <div id="seatpick" class="panel">
   <label>視点</label>
@@ -1590,6 +1583,13 @@ renderer.xr.addEventListener("sessionend", () => {            // VRで最後に�
   controls.update();
 });
 
+// 開発用の表示（AIへの依頼）：公開版は ?dev=1 を付けたときだけ。ふつうに開いたページには文もボタンも入れない
+const DEV = !PUBLIC_SITE || new URLSearchParams(location.search).get("dev") === "1";
+if (DEV) {
+  const devHtml = new DOMParser().parseFromString(await (await fetch("dev_ask.html", { cache: "no-cache" })).text(), "text/html");
+  $("devSlot").replaceWith(devHtml.getElementById("devButton").content);
+  $("devPanelSlot").replaceWith(devHtml.getElementById("ask"));
+}
 // ── AIへの依頼（Claude Code のチャットと同じ一覧。正本は zerog_sim/requests.json） ──
 const STATUS_CLASS = { "未対応": "s0", "対応中": "s1", "対応済み": "s2", "取り下げ": "s3" };
 async function loadRequests() {
@@ -1658,21 +1658,21 @@ async function sendRequest() {
     $("askSend").disabled = false;
   }
 }
-$("askSend").addEventListener("click", sendRequest);
-$("askText").addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) sendRequest();
-});
-$("askOpen").addEventListener("click", () => { $("ask").hidden = false; loadRequests(); $("askText").focus(); });
-$("askClose").addEventListener("click", () => { $("ask").hidden = true; });
-let askTicks = 0;
-if (PUBLIC_SITE) {
-  $("askOpen").hidden = true;                              // 公開版には出さない（TAICHI の依頼の一覧に書けてしまう）
-} else {
-  setInterval(() => {                    // 開いている間は10秒ごと、閉じている間は1分ごとに返事を見に行く
-    askTicks += 1;
-    if (!$("ask").hidden || askTicks % 6 === 0) loadRequests();
-  }, 10000);
-  loadRequests();
+if (DEV) {
+  $("askSend").addEventListener("click", sendRequest);
+  $("askText").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) sendRequest();
+  });
+  $("askOpen").addEventListener("click", () => { $("ask").hidden = false; loadRequests(); $("askText").focus(); });
+  $("askClose").addEventListener("click", () => { $("ask").hidden = true; });
+  if (!PUBLIC_SITE) {                    // 公開版（?dev=1）にはサーバーが無いので、一覧は読まない
+    let askTicks = 0;
+    setInterval(() => {                  // 開いている間は10秒ごと、閉じている間は1分ごとに返事を見に行く
+      askTicks += 1;
+      if (!$("ask").hidden || askTicks % 6 === 0) loadRequests();
+    }, 10000);
+    loadRequests();
+  }
 }
 
 // ── 掛け声（2分前・30秒前。TAICHI 09-17）：実際のフライト動画から切り出したスタッフの声（audio/*_real.m4a）を鳴らす。

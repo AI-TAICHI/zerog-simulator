@@ -1,0 +1,12 @@
+<!-- 開発用（TAICHI だけ）。通常のページには入れない。index.html が ?dev=1 のときか、自分のMacで起動したときだけ読み込む -->
+<template id="devButton">
+  <button class="action" id="askOpen">💬 AIへの依頼<span id="askCount"></span></button>
+</template>
+<div id="ask" class="panel" hidden>
+  <div class="askTop"><b>AIへの依頼</b><button class="action ghost" id="askClose">閉じる</button></div>
+  <p class="hint" style="margin:0">直してほしいこと・足してほしい機能を書いてください。<b>Claude Code のチャットと同じ一覧</b>です（チャットで頼んだことも、ここに出ます）。
+  このMacで Claude Code が見張っている間はすぐチャットに届きます。見張っていないときは、次に Claude がこのアプリの作業をする前に読みます。</p>
+  <textarea id="askText" rows="4" placeholder="例：移動をもっと速く／窓の外を雲にしてほしい"></textarea>
+  <div class="askRow"><span id="askMsg" class="hint" style="margin:0"></span><button class="action" id="askSend">送る（⌘Enter）</button></div>
+  <div id="askList"></div>
+</div>
